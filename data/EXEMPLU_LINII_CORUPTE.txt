@@ -1,0 +1,4 @@
+# Nu incarcati acest fisier direct. Adaugati una dintre liniile de mai jos in prietenii.txt pentru demo:
+1;2;data_gresita
+99;2;2026-10-19T10:30
+1;2

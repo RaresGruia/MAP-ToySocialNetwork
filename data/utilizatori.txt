@@ -1,0 +1,7 @@
+1;Ana;Pop
+3;Maria;Stan
+4;Ion;Pavel
+5;Mara;Dumitru
+6;Paul;Georgescu
+7;Elena;Popescu
+8;Sorin;Muresan
