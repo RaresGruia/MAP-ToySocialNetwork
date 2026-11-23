@@ -1,35 +1,59 @@
-MAP ToySocialNetwork - Laboratorul 5 - 2026/2027
+MAP ToySocialNetwork - Laboratorul 6 - 2026/2027
 ================================================
 
-Proiect Gradle/Java 17. Tabele PostgreSQL: users(id identity, first_name, last_name),
-friendships(id1,id2,friends_from) cu PK compus, CHECK(id1<id2), FK ON DELETE CASCADE.
-Scriptul SQL: sql/socialnetwork.sql (nu sterge date).
+CONTINUARE LAB 5: am pastrat CRUD JDBC, ID-urile generate de PostgreSQL,
+ON DELETE CASCADE, validarea, comunitatile si modurile MEMORY/FILE.
+Am adaugat doar paginarea solicitata in modul repository.type=DATABASE.
 
-CONFIG: src/main/resources/config.properties; setati parola PostgreSQL reala local.
-Exemplu sigur pentru Git: config.example.properties. Configul local este in .gitignore.
-Moduri repository.type=MEMORY, FILE sau DATABASE. Schimbarea se face DOAR din config.
+CONFIGURARE: src/main/resources/config.properties (neversionat, parola locala).
+In DB: repository.type=DATABASE si paging.pageSize=3 (sau orice numar > 0).
+Model fara parola: src/main/resources/config.example.properties.
 
-ID USER: DB genereaza ID-ul. In DATABASE comanda este: add-user Ana Pop.
-Repository-ul recupereaza cheia prin getGeneratedKeys() si o atribuie cu User.setId().
-ConsoleUI afiseaza ID-ul real. In MEMORY/FILE se pastreaza add-user 10 Ana Pop.
+MODEL PAGINARE:
+- util.paging.Pageable(pageNumber, pageSize): pagina 0-based, validare >=0 / >0;
+  offset SQL = (long)pageNumber * pageSize.
+- util.paging.Page<E>(elementsOnPage, totalNumberOfElements): rezultat imutabil;
+  totalPages(pageSize) calculeaza numarul de pagini fara a incarca toate datele.
+- PagingRepository<ID,E> extinde Repository<ID,E> cu findAllOnPage(Pageable).
+- PagingFriendshipRepository adauga findFriendsOnPage(userId, Pageable) pentru
+  a pastra un contract abstract si in Service.
 
-JDBC: PreparedStatement cu ?, Connection/Statement/ResultSet inchise automat;
-SQLException este impachetata in RepositoryException cu cauza, fara stack trace in UI.
-CRUD ambele repo: findOne, findAll, save, update, delete. Update absent -> entity,
-delete absent -> null. findOne absent -> null (contract Lab 4 pastrat).
+REPOSITORY JDBC:
+- UtilizatorDbRepository: select ... from users order by id limit ? offset ?;
+  select count(*) executat pe ACEEASI conexiune JDBC. Cu PreparedStatement.
+- PrietenieDbRepository: un SELECT cu JOIN users, id1=? sau id2=?, ORDER BY,
+  LIMIT si OFFSET direct in SQL; count(*) separat pentru numarul total.
+  Rezultatul este Page<User>, nu Page<Friendship>.
+- NU incarcam intregul tabel si apoi nu filtram cu subList in Java.
+- pageNumber < 0 si pageSize <= 0: IllegalArgumentException.
+  Pagina de dupa ultima: lista goala, totalNumberOfElements neschimbat.
+- Erorile SQL devin RepositoryException cu cauza; conexiunile si ResultSet
+  se inchid prin try-with-resources.
 
-STERGERE: pentru DATABASE folosim ON DELETE CASCADE in PostgreSQL (alegere
-justificata prin atomicitatea unei singure stergeri si referinte valide). Pentru FILE
-si MEMORY Service pastreaza stergerea prieteniilor si compensarea erorilor.
+SERVICE/UI:
+- Service: supportsPaging(), getUsersOnPage(), getFriendsOnPage().
+  Service verifica existenta utilizatorului inainte de lista de prieteni.
+- Main citeste marimea paginii prin RepositoryFactory.getPageSize(); doar DB.
+- ConsoleUI: users (paginat in DB), friends ID, next, prev, page NUMAR.
+  Paginile sunt 0-based in Java, dar afisate 1-based: "Pagina x din y".
+  Numarul de pagini se recalculeaza din DB; dupa adaugari/stergere
+  pagina curenta este actualizata. Utilizator fara prieteni => pagina goala.
+- Comanda update-user ID PRENUME NUME adaugata, pe langa Lab 5.
+- MEMORY/FILE: 'users' arata in continuare lista completa; SQL paging numai DB.
+- ConsoleUI NU contine SQL; acesta ramane exclusiv in repository-uri.
 
-JAVA DOC: actualizat; HTML generat in docs/javadoc/index.html.
-TESTE: Lab3Tests (59), Lab4Tests (54), Lab5Tests (17) trecute fara PostgreSQL.
-Testul cu DB real se ruleaza pe laptop, Gradle task lab5DatabaseTest.
-Gradle build ruleaza testele main-based prin task-urile lab3Regression,
-lab4Regression si lab5Regression; task-ul test conventional (JUnit) este dezactivat.
+JAVADOC: comentarii in engleza; generare prin Gradle 'javadoc', apoi
+build/docs/javadoc/index.html. In ZIP este si docs/javadoc/index.html.
 
-DEMO: adaugare cu ID generat, prietenii, select SQL in pgAdmin, date dupa
-repornire, cascade, schimbare repository.type, nume O'Neil, server oprit.
-Atentie: nu rula DROP TABLE users pe date reale.
+TESTE: Gradle build ruleaza regresiile Lab3/Lab4/Lab5/Lab6 (59+54+17+38
+verificari fara DB). Lab6DatabaseTests se ruleaza separat pe PostgreSQL local
+prin task-ul 'lab6DatabaseTest'. Testeaza paginile, numarul total, JOIN-ul,
+pagina peste final, utilizator fara prieteni, insert/delete si CASCADE.
 
-Consultati README.md si GHID_PREZENTARE_LAB5.md pentru toate detaliile.
+DEMONSTRATIE: in DATABASE, setati paging.pageSize=2 si rulati:
+users / next / prev / page 999 / add-user Ana Pop / users / friends ID /
+add-friend ID1 ID2 / friends ID1 / remove-friend ID1 ID2 / friends ID1.
+Folositi ID-urile generate REAL de DB si verificati in pgAdmin.
+
+GIT: codul este o continuare a commit-ului Lab 5, cu un commit nou Lab 6.
+Fisierul config.properties ramane ignorat de Git, fara parola reala.

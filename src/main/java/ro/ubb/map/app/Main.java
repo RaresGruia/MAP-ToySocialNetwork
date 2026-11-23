@@ -7,6 +7,7 @@ import ro.ubb.map.domain.User;
 import ro.ubb.map.exception.RepositoryException;
 import ro.ubb.map.repository.Repository;
 import ro.ubb.map.repository.RepositoryFactory;
+import ro.ubb.map.repository.RepositoryType;
 import ro.ubb.map.service.SocialNetworkService;
 import ro.ubb.map.ui.ConsoleUI;
 import ro.ubb.map.validation.FriendshipValidator;
@@ -41,9 +42,11 @@ public final class Main {
 
             System.out.println("Mod persistenta: " + factory.getType());
 
-            new ConsoleUI(service, new Scanner(System.in)).run();
+            int pageSize = factory.getType() == RepositoryType.DATABASE
+                    ? factory.getPageSize() : 3;
+            new ConsoleUI(service, new Scanner(System.in), pageSize).run();
 
-        } catch (RepositoryException | UnsupportedOperationException ex) {
+        } catch (RepositoryException | UnsupportedOperationException | IllegalArgumentException ex) {
             System.err.println("Pornirea a fost oprita: " + ex.getMessage());
         }
     }

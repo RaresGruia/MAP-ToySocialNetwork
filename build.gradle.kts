@@ -45,10 +45,19 @@ fun labCheck(taskName: String, testClass: String) = tasks.register<JavaExec>(tas
 val lab3Regression = labCheck("lab3Regression", "Lab3Tests")
 val lab4Regression = labCheck("lab4Regression", "Lab4Tests")
 val lab5Regression = labCheck("lab5Regression", "Lab5Tests")
+val lab6Regression = labCheck("lab6Regression", "Lab6Tests")
 
 tasks.named("check") {
-    dependsOn(lab3Regression, lab4Regression, lab5Regression)
+    dependsOn(lab3Regression, lab4Regression, lab5Regression, lab6Regression)
 }
 
 // Optional real PostgreSQL integration check; requires local config.properties.
 labCheck("lab5DatabaseTest", "Lab5DatabaseTests")
+
+// Requires local PostgreSQL; intentionally not run by the default build.
+labCheck("lab6DatabaseTest", "Lab6DatabaseTests")
+
+// Allow interactive input when running the console through Gradle.
+tasks.named<JavaExec>("run") {
+    standardInput = System.`in`
+}

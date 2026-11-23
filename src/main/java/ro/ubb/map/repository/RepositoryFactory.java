@@ -71,6 +71,23 @@ public final class RepositoryFactory {
      */
     public RepositoryType getType() { return type; }
 
+    /** Reads the required page size for DATABASE mode.
+     * @return positive number of rows per page
+     * @throws IllegalArgumentException if the size is not a positive integer
+     * @throws RepositoryException if the setting is missing
+     */
+    public int getPageSize() {
+        String text = require("paging.pageSize");
+        try {
+            int pageSize = Integer.parseInt(text);
+            if (pageSize <= 0)
+                throw new IllegalArgumentException("paging.pageSize trebuie sa fie pozitiv");
+            return pageSize;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("paging.pageSize trebuie sa fie un numar intreg", e);
+        }
+    }
+
     /** Creates the user repository.
      * @param validator validation policy
      * @return abstract user repository

@@ -8,6 +8,10 @@ import java.util.stream.StreamSupport;
 import ro.ubb.map.domain.*;
 import ro.ubb.map.exception.*;
 import ro.ubb.map.repository.Repository;
+import ro.ubb.map.repository.PagingRepository;
+import ro.ubb.map.repository.PagingFriendshipRepository;
+import ro.ubb.map.util.paging.Page;
+import ro.ubb.map.util.paging.Pageable;
 import ro.ubb.map.validation.Validator;
 
 /** Business rules for users and friendships, plus connected components and path search. */
@@ -86,6 +90,55 @@ public final class SocialNetworkService {
      * @return true when PostgreSQL generates the user ID
      */
     public boolean generatesUserIds() { return users.generatesIds(); }
+
+    /** Updates the first and last name of an existing user.
+     * @param id user identifier (unchanged by this operation)
+     * @param firstName new first name
+     * @param lastName new last name
+     * @throws ValidationException if the data is invalid
+     * @throws NotFoundException if the user does not exist
+     * @throws RepositoryException if persistence fails
+     */
+    public void updateUser(long id, String firstName, String lastName) {
+        User updated = new User(id, firstName, lastName);
+        userValidator.validate(updated);
+        if (users.update(updated) != null)
+            throw new NotFoundException("Utilizatorul " + id + " nu exista");
+    }
+
+    /** Whether SQL-backed pagination is available for users and friends.
+     * @return true only when both repositories support paging
+     */
+    public boolean supportsPaging() {
+        return users instanceof PagingRepository<?, ?>
+                && friendships instanceof PagingFriendshipRepository;
+    }
+
+    /** Reads one page of users directly from the database.
+     * @param pageable zero-based page request
+     * @return page of users with total count
+     * @throws UnsupportedOperationException unless DATABASE mode is selected
+     */
+    @SuppressWarnings("unchecked")
+    public Page<User> getUsersOnPage(Pageable pageable) {
+        if (!supportsPaging())
+            throw new UnsupportedOperationException("Paginarea este disponibila doar in DATABASE");
+        return ((PagingRepository<Long, User>) users).findAllOnPage(pageable);
+    }
+
+    /** Loads direct friends of the specified user as one SQL page.
+     * @param userId ID of an existing user
+     * @param pageable zero-based page request
+     * @return page of users who are direct friends
+     * @throws NotFoundException if the user is missing
+     * @throws UnsupportedOperationException unless DATABASE mode is selected
+     */
+    public Page<User> getFriendsOnPage(long userId, Pageable pageable) {
+        if (!supportsPaging())
+            throw new UnsupportedOperationException("Paginarea este disponibila doar in DATABASE");
+        requireUser(userId);
+        return ((PagingFriendshipRepository) friendships).findFriendsOnPage(userId, pageable);
+    }
 
     /** Removes a user and associated friendships.
      * @param id user ID

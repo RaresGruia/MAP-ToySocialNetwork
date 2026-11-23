@@ -3,6 +3,8 @@ package ro.ubb.map.repository;
 import ro.ubb.map.domain.User;
 import ro.ubb.map.exception.RepositoryException;
 import ro.ubb.map.validation.Validator;
+import ro.ubb.map.util.paging.Page;
+import ro.ubb.map.util.paging.Pageable;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -15,7 +17,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** JDBC repository for users stored in PostgreSQL. */
-public final class UtilizatorDbRepository implements Repository<Long, User> {
+public final class UtilizatorDbRepository implements PagingRepository<Long, User> {
     private final Validator<User> validator;
     private final String url;
     private final String user;
@@ -75,6 +77,41 @@ public final class UtilizatorDbRepository implements Repository<Long, User> {
             throw new RepositoryException("Eroare la citirea utilizatorilor: " + e.getMessage(), e);
         }
         return users;
+    }
+
+    /** {@inheritDoc}
+     * Both count and page SELECT run on the same JDBC connection.
+     */
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+        Objects.requireNonNull(pageable, "Lipseste cererea de paginare");
+        String countSql = "select count(*) from users";
+        String pageSql = "select id, first_name, last_name from users "
+                + "order by id limit ? offset ?";
+        List<User> result = new ArrayList<>();
+
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+             PreparedStatement countStatement = connection.prepareStatement(countSql);
+             PreparedStatement pageStatement = connection.prepareStatement(pageSql)) {
+
+            long total;
+            try (ResultSet counts = countStatement.executeQuery()) {
+                counts.next();
+                total = counts.getLong(1);
+            }
+
+            pageStatement.setInt(1, pageable.pageSize());
+            pageStatement.setLong(2, pageable.offset());
+            try (ResultSet rows = pageStatement.executeQuery()) {
+                while (rows.next()) {
+                    result.add(new User(rows.getLong("id"),
+                            rows.getString("first_name"), rows.getString("last_name")));
+                }
+            }
+            return new Page<>(result, total);
+        } catch (SQLException e) {
+            throw new RepositoryException("Eroare la paginarea utilizatorilor: " + e.getMessage(), e);
+        }
     }
 
     /** Inserts a user without specifying an ID; updates the object with the DB-generated ID.

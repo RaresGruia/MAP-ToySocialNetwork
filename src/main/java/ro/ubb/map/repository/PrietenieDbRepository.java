@@ -3,6 +3,9 @@ package ro.ubb.map.repository;
 
 import ro.ubb.map.domain.Friendship;
 import ro.ubb.map.domain.FriendshipId;
+import ro.ubb.map.domain.User;
+import ro.ubb.map.util.paging.Page;
+import ro.ubb.map.util.paging.Pageable;
 import ro.ubb.map.exception.RepositoryException;
 import ro.ubb.map.validation.Validator;
 
@@ -17,7 +20,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** JDBC repository for friendships stored in PostgreSQL. */
-public final class PrietenieDbRepository implements Repository<FriendshipId, Friendship> {
+public final class PrietenieDbRepository implements PagingFriendshipRepository {
 
     private final Validator<Friendship> validator;
     private final String url;
@@ -103,6 +106,49 @@ public final class PrietenieDbRepository implements Repository<FriendshipId, Fri
         }
 
         return friendships;
+    }
+
+    /** {@inheritDoc}
+     * Loads just one page of direct friends with a JOIN, not Java-side filtering.
+     */
+    @Override
+    public Page<User> findFriendsOnPage(Long userId, Pageable pageable) {
+        Objects.requireNonNull(userId, "ID utilizator lipsa");
+        Objects.requireNonNull(pageable, "Lipseste cererea de paginare");
+        String countSql = "select count(*) from friendships where id1 = ? or id2 = ?";
+        String pageSql = "select u.id, u.first_name, u.last_name "
+                + "from friendships f "
+                + "join users u on ((f.id1 = ? and u.id = f.id2) "
+                + "or (f.id2 = ? and u.id = f.id1)) "
+                + "order by u.id limit ? offset ?";
+        List<User> result = new ArrayList<>();
+
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+             PreparedStatement countStatement = connection.prepareStatement(countSql);
+             PreparedStatement pageStatement = connection.prepareStatement(pageSql)) {
+
+            countStatement.setLong(1, userId);
+            countStatement.setLong(2, userId);
+            long total;
+            try (ResultSet counts = countStatement.executeQuery()) {
+                counts.next();
+                total = counts.getLong(1);
+            }
+
+            pageStatement.setLong(1, userId);
+            pageStatement.setLong(2, userId);
+            pageStatement.setInt(3, pageable.pageSize());
+            pageStatement.setLong(4, pageable.offset());
+            try (ResultSet rows = pageStatement.executeQuery()) {
+                while (rows.next()) {
+                    result.add(new User(rows.getLong("id"),
+                            rows.getString("first_name"), rows.getString("last_name")));
+                }
+            }
+            return new Page<>(result, total);
+        } catch (SQLException e) {
+            throw new RepositoryException("Eroare la paginarea prietenilor: " + e.getMessage(), e);
+        }
     }
 
     /**
