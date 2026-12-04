@@ -10,6 +10,8 @@ import java.util.Objects;
  */
 public record Page<E>(List<E> elementsOnPage, long totalNumberOfElements) {
     /** Copies the elements and checks the total.
+     * @param elementsOnPage items on the page
+     * @param totalNumberOfElements total number of matching items
      * @throws NullPointerException if elementsOnPage is null
      * @throws IllegalArgumentException if the total is negative
      */

@@ -7,7 +7,10 @@ import java.util.List;
  * @param longestPath an ordered simple path through the community
  */
 public record CommunityInfo(List<Long> members, List<Long> longestPath) {
-    /** Copies supplied lists to immutable values. */
+    /** Copies supplied lists to immutable values.
+     * @param members members of the community
+     * @param longestPath ordered longest path through this community
+     */
     public CommunityInfo {
         members = List.copyOf(members);
         longestPath = List.copyOf(longestPath);

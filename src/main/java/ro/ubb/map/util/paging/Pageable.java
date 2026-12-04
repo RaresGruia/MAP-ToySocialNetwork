@@ -6,6 +6,8 @@ package ro.ubb.map.util.paging;
  */
 public record Pageable(int pageNumber, int pageSize) {
     /** Validates a page request.
+     * @param pageNumber zero-based page index
+     * @param pageSize maximum elements per page
      * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
      */
     public Pageable {

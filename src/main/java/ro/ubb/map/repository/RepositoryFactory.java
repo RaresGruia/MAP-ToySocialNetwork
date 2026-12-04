@@ -105,6 +105,16 @@ public final class RepositoryFactory {
         return creators.get(type).get();
     }
 
+    /** Creates a PostgreSQL-backed repository for persistent friend requests.
+     * @return JDBC repository for invitations
+     * @throws IllegalStateException unless DATABASE mode is selected
+     */
+    public FriendRequestRepository createCererePrietenieRepository() {
+        if (type != RepositoryType.DATABASE)
+            throw new IllegalStateException("Lab 7 foloseste PostgreSQL (repository.type=DATABASE)");
+        return new CererePrietenieDbRepository(require("db.url"), require("db.user"), require("db.password"));
+    }
+
     /** Creates the friendship repository.
      * @param validator validation policy
      * @return abstract friendship repository

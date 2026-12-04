@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.*?>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ro.ubb.map.gui.controller.MainController"
+            prefWidth="1190" prefHeight="750" styleClass="app-root">
+    <top>
+        <VBox spacing="5" styleClass="top-shell">
+            <padding><Insets top="22" right="29" bottom="21" left="29"/></padding>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                    <Label text="TOY SOCIAL NETWORK" styleClass="brand-title"/>
+                    <Label text="MAP / LABORATOR 07   ·   JavaFX + PostgreSQL" styleClass="brand-subtitle"/>
+                </VBox>
+                <Label text="JDBC  ·  MVC  ·  OBSERVER" styleClass="header-chip"/>
+                <Button text="Reincarca" onAction="#onRefresh" styleClass="secondary-button"/>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <SplitPane dividerPositions="0.43" styleClass="split-content">
+            <items>
+                <VBox spacing="14" styleClass="content-panel" minWidth="350">
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <VBox HBox.hgrow="ALWAYS" spacing="3">
+                            <Label text="Utilizatori" styleClass="section-heading"/>
+                            <Label text="Selecteaza un utilizator pentru a-i vedea conexiunile" styleClass="helper-text" wrapText="true"/>
+                        </VBox>
+                    </HBox>
+                    <HBox spacing="9" alignment="CENTER_LEFT">
+                        <Button text="+ Adauga" onAction="#onAddUser" styleClass="primary-button"/>
+                        <Button text="Modifica" onAction="#onEditUser" styleClass="secondary-button"/>
+                        <Button text="Sterge" onAction="#onDeleteUser" styleClass="danger-button"/>
+                    </HBox>
+                    <TableView fx:id="usersTable" VBox.vgrow="ALWAYS" styleClass="data-table" minHeight="250">
+                        <columns>
+                            <TableColumn fx:id="userIdColumn" text="ID" prefWidth="70" sortable="false"/>
+                            <TableColumn fx:id="firstNameColumn" text="Prenume" prefWidth="140" sortable="false"/>
+                            <TableColumn fx:id="lastNameColumn" text="Nume" prefWidth="150" sortable="false"/>
+                        </columns>
+                        <placeholder><Label text="Nu exista utilizatori pe aceasta pagina."/></placeholder>
+                    </TableView>
+                    <HBox alignment="CENTER" spacing="12" styleClass="pager">
+                        <Button fx:id="usersPrevButton" text="◀ Inapoi" onAction="#onUsersPrev" styleClass="pager-button"/>
+                        <Label fx:id="usersPageLabel" text="Pagina 0 din 0" HBox.hgrow="ALWAYS" styleClass="pager-label" maxWidth="Infinity" alignment="CENTER"/>
+                        <Button fx:id="usersNextButton" text="Inainte ▶" onAction="#onUsersNext" styleClass="pager-button"/>
+                    </HBox>
+                    <Label text="Modifica / Sterge opereaza pe randul selectat. ID-ul este generat in PostgreSQL." wrapText="true" styleClass="footnote"/>
+                </VBox>
+                <VBox spacing="12" styleClass="content-panel" minWidth="470">
+                    <VBox spacing="4" styleClass="selection-banner">
+                        <Label fx:id="currentUserLabel" text="Utilizator curent: niciunul" styleClass="selection-title"/>
+                        <Label fx:id="selectionHintLabel" text="Alege un utilizator din tabelul din stanga." styleClass="helper-text" wrapText="true"/>
+                    </VBox>
+                    <HBox spacing="9" alignment="CENTER_LEFT">
+                        <Label text="Trimite cerere catre ID:" styleClass="form-inline-label"/>
+                        <TextField fx:id="recipientIdField" promptText="ID destinatar" prefWidth="155" HBox.hgrow="ALWAYS"/>
+                        <Button text="Trimite invitatie" onAction="#onSendRequest" styleClass="primary-button"/>
+                    </HBox>
+                    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="details-tabs">
+                        <tabs>
+                            <Tab text="Prieteni">
+                                <content>
+                                    <VBox spacing="12" styleClass="tab-body">
+                                        <Label text="Prietenii confirmate (JDBC JOIN paginat)" styleClass="helper-text"/>
+                                        <TableView fx:id="friendsTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                                            <columns>
+                                                <TableColumn fx:id="friendIdColumn" text="ID" prefWidth="90" sortable="false"/>
+                                                <TableColumn fx:id="friendNameColumn" text="Nume complet" prefWidth="310" sortable="false"/>
+                                            </columns>
+                                            <placeholder><Label text="Inca nu are prieteni aprobati."/></placeholder>
+                                        </TableView>
+                                        <HBox alignment="CENTER" spacing="12" styleClass="pager">
+                                            <Button fx:id="friendsPrevButton" text="◀ Inapoi" onAction="#onFriendsPrev" styleClass="pager-button"/>
+                                            <Label fx:id="friendsPageLabel" text="Pagina 0 din 0" HBox.hgrow="ALWAYS" maxWidth="Infinity" alignment="CENTER" styleClass="pager-label"/>
+                                            <Button fx:id="friendsNextButton" text="Inainte ▶" onAction="#onFriendsNext" styleClass="pager-button"/>
+                                        </HBox>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                            <Tab text="Cereri primite">
+                                <content>
+                                    <VBox spacing="12" styleClass="tab-body">
+                                        <Label text="Numai destinatarul poate accepta sau refuza; un singur raspuns." wrapText="true" styleClass="helper-text"/>
+                                        <TableView fx:id="receivedTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                                            <columns>
+                                                <TableColumn fx:id="receivedIdColumn" text="Cerere" prefWidth="70" sortable="false"/>
+                                                <TableColumn fx:id="receivedFromColumn" text="De la ID" prefWidth="90" sortable="false"/>
+                                                <TableColumn fx:id="receivedStatusColumn" text="Status" prefWidth="105" sortable="false"/>
+                                                <TableColumn fx:id="receivedDateColumn" text="Data" prefWidth="135" sortable="false"/>
+                                            </columns>
+                                            <placeholder><Label text="Nu exista cereri primite."/></placeholder>
+                                        </TableView>
+                                        <HBox alignment="CENTER_LEFT" spacing="9">
+                                            <Button fx:id="approveButton" text="✓ Accepta" onAction="#onApproveRequest" styleClass="primary-button"/>
+                                            <Button fx:id="rejectButton" text="Refuza" onAction="#onRejectRequest" styleClass="danger-button"/>
+                                        </HBox>
+                                        <HBox alignment="CENTER" spacing="12" styleClass="pager">
+                                            <Button fx:id="receivedPrevButton" text="◀ Inapoi" onAction="#onReceivedPrev" styleClass="pager-button"/>
+                                            <Label fx:id="receivedPageLabel" text="Pagina 0 din 0" HBox.hgrow="ALWAYS" maxWidth="Infinity" alignment="CENTER" styleClass="pager-label"/>
+                                            <Button fx:id="receivedNextButton" text="Inainte ▶" onAction="#onReceivedNext" styleClass="pager-button"/>
+                                        </HBox>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                            <Tab text="Cereri trimise">
+                                <content>
+                                    <VBox spacing="12" styleClass="tab-body">
+                                        <Label text="Statusurile sunt salvate in PostgreSQL: PENDING, APPROVED, REJECTED." wrapText="true" styleClass="helper-text"/>
+                                        <TableView fx:id="sentTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                                            <columns>
+                                                <TableColumn fx:id="sentIdColumn" text="Cerere" prefWidth="70" sortable="false"/>
+                                                <TableColumn fx:id="sentToColumn" text="Catre ID" prefWidth="90" sortable="false"/>
+                                                <TableColumn fx:id="sentStatusColumn" text="Status" prefWidth="105" sortable="false"/>
+                                                <TableColumn fx:id="sentDateColumn" text="Data" prefWidth="135" sortable="false"/>
+                                            </columns>
+                                            <placeholder><Label text="Nicio cerere trimisa."/></placeholder>
+                                        </TableView>
+                                        <HBox alignment="CENTER" spacing="12" styleClass="pager">
+                                            <Button fx:id="sentPrevButton" text="◀ Inapoi" onAction="#onSentPrev" styleClass="pager-button"/>
+                                            <Label fx:id="sentPageLabel" text="Pagina 0 din 0" HBox.hgrow="ALWAYS" maxWidth="Infinity" alignment="CENTER" styleClass="pager-label"/>
+                                            <Button fx:id="sentNextButton" text="Inainte ▶" onAction="#onSentNext" styleClass="pager-button"/>
+                                        </HBox>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                        </tabs>
+                    </TabPane>
+                </VBox>
+            </items>
+        </SplitPane>
+    </center>
+    <bottom>
+        <HBox styleClass="bottom-shell" alignment="CENTER_LEFT">
+            <padding><Insets top="10" right="24" bottom="10" left="24"/></padding>
+            <Label fx:id="infoLabel" text="Incarcare..." styleClass="status-text"/>
+        </HBox>
+    </bottom>
+</BorderPane>

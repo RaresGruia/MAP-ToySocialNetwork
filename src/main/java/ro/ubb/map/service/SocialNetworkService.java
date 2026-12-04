@@ -8,6 +8,9 @@ import java.util.stream.StreamSupport;
 import ro.ubb.map.domain.*;
 import ro.ubb.map.exception.*;
 import ro.ubb.map.repository.Repository;
+import ro.ubb.map.repository.FriendRequestRepository;
+import ro.ubb.map.utils.observer.Observable;
+import ro.ubb.map.utils.observer.Observer;
 import ro.ubb.map.repository.PagingRepository;
 import ro.ubb.map.repository.PagingFriendshipRepository;
 import ro.ubb.map.util.paging.Page;
@@ -15,11 +18,13 @@ import ro.ubb.map.util.paging.Pageable;
 import ro.ubb.map.validation.Validator;
 
 /** Business rules for users and friendships, plus connected components and path search. */
-public final class SocialNetworkService {
+public final class SocialNetworkService implements Observable {
     private final Repository<Long, User> users;
     private final Repository<FriendshipId, Friendship> friendships;
     private final Validator<User> userValidator;
     private final Validator<Friendship> friendshipValidator;
+    private final FriendRequestRepository friendRequests;
+    private final Set<Observer> observers = new LinkedHashSet<>();
 
     /** Initializes application services.
      * @param users user repository
@@ -32,11 +37,118 @@ public final class SocialNetworkService {
                                 Repository<FriendshipId, Friendship> friendships,
                                 Validator<User> userValidator,
                                 Validator<Friendship> friendshipValidator) {
+        this(users, friendships, userValidator, friendshipValidator, null);
+    }
+
+    /** Composes Lab 7 with the additional persistent friendship-request repository.
+     * @param users user repository
+     * @param friendships friendship repository
+     * @param userValidator user validation rule
+     * @param friendshipValidator friendship validation rule
+     * @param friendRequests request repository; null keeps legacy Lab 3-6 tests working
+     */
+    public SocialNetworkService(Repository<Long, User> users,
+                                Repository<FriendshipId, Friendship> friendships,
+                                Validator<User> userValidator,
+                                Validator<Friendship> friendshipValidator,
+                                FriendRequestRepository friendRequests) {
         this.users = Objects.requireNonNull(users);
         this.friendships = Objects.requireNonNull(friendships);
         this.userValidator = Objects.requireNonNull(userValidator);
         this.friendshipValidator = Objects.requireNonNull(friendshipValidator);
+        this.friendRequests = friendRequests;
         verifyLoadedData();
+    }
+
+    /** {@inheritDoc} */
+    @Override public void addObserver(Observer observer) {
+        observers.add(Objects.requireNonNull(observer, "Observer lipsa"));
+    }
+
+    /** {@inheritDoc} */
+    @Override public void removeObserver(Observer observer) { observers.remove(observer); }
+
+    /** Notifies UI observers after a successful mutation. */
+    private void notifyObservers() {
+        for (Observer observer : List.copyOf(observers)) observer.update();
+    }
+
+    /** @return whether the friend-request feature is configured */
+    public boolean supportsFriendRequests() { return friendRequests != null; }
+
+    private FriendRequestRepository requireRequestRepository() {
+        if (friendRequests == null)
+            throw new UnsupportedOperationException("Cererile necesita repository.type=DATABASE");
+        return friendRequests;
+    }
+
+    /** Sends a pending invitation; friendship is not created until acceptance.
+     * @param senderId current user sending the invitation
+     * @param recipientId recipient user
+     * @return invitation with database-generated ID
+     * @throws ValidationException if sending to oneself or to an invalid user
+     * @throws AlreadyExistsException for existing friendship or an unanswered invitation
+     */
+    public CererePrietenie sendFriendRequest(long senderId, long recipientId) {
+        FriendRequestRepository requests = requireRequestRepository();
+        if (senderId == recipientId)
+            throw new ValidationException("Nu iti poti trimite o cerere tie insuti");
+        requireUser(senderId);
+        requireUser(recipientId);
+        FriendshipId pair = FriendshipId.of(senderId, recipientId);
+        if (friendships.findOne(pair) != null)
+            throw new AlreadyExistsException("Utilizatorii sunt deja prieteni");
+        if (requests.hasPendingBetween(senderId, recipientId))
+            throw new AlreadyExistsException("Exista deja o cerere PENDING intre acesti utilizatori");
+        CererePrietenie newRequest = new CererePrietenie(senderId, recipientId);
+        if (requests.save(newRequest) != null)
+            throw new AlreadyExistsException("Exista deja o cerere PENDING intre acesti utilizatori");
+        notifyObservers();
+        return newRequest;
+    }
+
+    /** Records exactly one recipient decision, and persists the new friendship on acceptance.
+     * @param requestId invitation ID
+     * @param actingUserId user responding to the request
+     * @param approve true for APPROVED, false for REJECTED
+     * @throws ValidationException if the actor is not the recipient or request is answered
+     */
+    public void respondToFriendRequest(long requestId, long actingUserId, boolean approve) {
+        FriendRequestRepository requests = requireRequestRepository();
+        CererePrietenie request = requests.findOne(requestId);
+        if (request == null) throw new NotFoundException("Cererea " + requestId + " nu exista");
+        if (request.getToId() != actingUserId)
+            throw new ValidationException("Doar destinatarul poate raspunde invitatiei");
+        if (request.getStatus() != FriendRequestStatus.PENDING)
+            throw new ValidationException("Cererea are deja status " + request.getStatus());
+        if (approve) {
+            requireUser(request.getFromId());
+            requireUser(request.getToId());
+            requests.approveAndCreateFriendship(requestId, actingUserId);
+        } else if (!requests.rejectPending(requestId, actingUserId)) {
+            throw new ValidationException("Cererea a primit deja un raspuns");
+        }
+        notifyObservers();
+    }
+
+    /** @param recipientId current user's ID
+     * @param pageable requested page
+     * @return received invitation page, including previously answered invitations
+     */
+    public Page<CererePrietenie> getReceivedRequestsOnPage(long recipientId, Pageable pageable) {
+        requireRequestRepository();
+        requireUser(recipientId);
+        return friendRequests.findReceivedOnPage(recipientId, pageable);
+    }
+
+    /** @param senderId current user's ID
+     * @param pageable requested page
+     * @return outgoing invitation page with persisted statuses
+     */
+    public Page<CererePrietenie> getSentRequestsOnPage(long senderId, Pageable pageable) {
+        requireRequestRepository();
+        requireUser(senderId);
+        return friendRequests.findSentOnPage(senderId, pageable);
     }
 
     private void verifyLoadedData() {
@@ -66,6 +178,7 @@ public final class SocialNetworkService {
         User user = new User(id, firstName, lastName);
         userValidator.validate(user);
         if (users.save(user) != null) throw new AlreadyExistsException("Exista deja utilizatorul cu ID " + id);
+        notifyObservers();
     }
 
     /** Adds a user whose ID is generated by PostgreSQL.
@@ -83,6 +196,7 @@ public final class SocialNetworkService {
             throw new AlreadyExistsException("Utilizatorul exista deja");
         if (newUser.getId() == null)
             throw new RepositoryException("Baza de date nu a atribuit ID-ul");
+        notifyObservers();
         return newUser;
     }
 
@@ -104,6 +218,7 @@ public final class SocialNetworkService {
         userValidator.validate(updated);
         if (users.update(updated) != null)
             throw new NotFoundException("Utilizatorul " + id + " nu exista");
+        notifyObservers();
     }
 
     /** Whether SQL-backed pagination is available for users and friends.
@@ -151,6 +266,7 @@ public final class SocialNetworkService {
         // A single database statement is safer than multiple separate deletes.
         if (users.generatesIds()) {
             users.delete(id);
+            notifyObservers();
             return;
         }
         // MEMORY/FILE: keep the existing behavior and compensating rollback.
@@ -165,6 +281,7 @@ public final class SocialNetworkService {
                 if (deleted != null) removed.add(deleted); // rollback history
             });
             users.delete(id);
+            notifyObservers();
         } catch (RepositoryException ex) {
             // Compensating rollback, preserved from Lab 3.
             removed.forEach(friendships::save);
@@ -195,6 +312,7 @@ public final class SocialNetworkService {
         requireUser(userB);
         if (friendships.save(friendship) != null)
             throw new AlreadyExistsException("Prietenia " + friendship + " exista deja");
+        notifyObservers();
     }
 
     /** Removes a friendship, regardless of endpoint order.
@@ -206,6 +324,7 @@ public final class SocialNetworkService {
         FriendshipId id = FriendshipId.of(userA, userB);
         if (friendships.delete(id) == null)
             throw new NotFoundException("Prietenia " + id + " nu exista");
+        notifyObservers();
     }
 
     /** Lists friendships in canonical endpoint order.
