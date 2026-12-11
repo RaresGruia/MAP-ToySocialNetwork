@@ -1,6 +1,3 @@
--- Laboratorul 7 - adaugati aceasta tabela in aceeasi baza socialnetwork ca la Lab 6.
--- Nu sterge datele sau tabelele users/friendships existente.
--- Rulati TOT scriptul in pgAdmin -> socialnetwork -> Query Tool.
 
 create table if not exists friend_requests (
     id bigint generated always as identity primary key,

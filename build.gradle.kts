@@ -73,3 +73,10 @@ labCheck("lab7DatabaseTest", "Lab7DatabaseTests")
 tasks.named<JavaExec>("run") {
     standardInput = System.`in`
 }
+
+tasks.withType<Javadoc>().configureEach {
+    (options as StandardJavadocDocletOptions).apply {
+        addStringOption("-show-packages", "all")
+        addStringOption("-show-module-contents", "all")
+    }
+}
