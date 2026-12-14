@@ -1,3 +1,6 @@
+LAB 8: Rapoarte R1-R4, CererePrietenieService, teste JUnit/Mockito.
+Vezi README_LAB8.md pentru rulare si upgrade.
+
 LABORATOR 7 - MAP - ToySocialNetwork (peste Lab 6)
 
 DESCHIDERE: dezarhiveaza ZIP, Open in IntelliJ directorul interior MAP_ToySocialNetwork_Lab7.

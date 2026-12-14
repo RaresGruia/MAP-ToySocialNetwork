@@ -26,6 +26,7 @@ import ro.ubb.map.exception.RepositoryException;
 import ro.ubb.map.exception.ValidationException;
 import ro.ubb.map.gui.utils.MessageAlert;
 import ro.ubb.map.service.SocialNetworkService;
+import ro.ubb.map.service.RaportService;
 import ro.ubb.map.util.paging.Page;
 import ro.ubb.map.util.paging.Pageable;
 import ro.ubb.map.utils.observer.Observer;
@@ -78,6 +79,7 @@ public final class MainController implements Observer {
     @FXML private Label infoLabel;
 
     private SocialNetworkService service;
+    private RaportService raportService;
     private int pageSize;
     private int usersPage, friendsPage, receivedPage, sentPage;
     private Long currentUserId;
@@ -107,9 +109,17 @@ public final class MainController implements Observer {
         receivedTable.setItems(received);
         sentTable.setItems(sent);
         usersTable.getSelectionModel().selectedItemProperty().addListener((obs, previous, selected) -> {
-            if (reloading || selected == null) return;
+            if (reloading) return;
+            if (selected == null) {
+                currentUserId = null;
+                resetDetailPages();
+                refreshCurrentUserLabel();
+                safelyRefreshDetails();
+                return;
+            }
             if (!selected.getId().equals(currentUserId)) {
                 currentUserId = selected.getId();
+                refreshCurrentUserLabel();
                 resetDetailPages();
                 safelyRefreshDetails();
             }
@@ -133,6 +143,13 @@ public final class MainController implements Observer {
         this.pageSize = pageSize;
         service.addObserver(this);
         refreshAll();
+    }
+
+    /** Injects the read-only reporting service.
+     * @param raportService report calculation service
+     */
+    public void setRaportService(RaportService raportService) {
+        this.raportService = raportService;
     }
 
     /** Unsubscribes on window close. */
@@ -178,19 +195,26 @@ public final class MainController implements Observer {
                 }
             }
             if (selected == null && !users.isEmpty()) selected = users.get(0);
-            currentUserId = selected == null ? null : selected.getId();
+            Long nextId = selected == null ? null : selected.getId();
+            if (!java.util.Objects.equals(currentUserId, nextId)) resetDetailPages();
+            currentUserId = nextId;
             usersTable.getSelectionModel().select(selected);
         } finally {
             reloading = false;
         }
         updatePageControls(usersPage, data, usersPageLabel, usersPrevButton, usersNextButton);
+        refreshCurrentUserLabel();
+    }
+
+    /** Keeps the visible user identity synchronized with the selection. */
+    private void refreshCurrentUserLabel() {
         currentUserLabel.setText(currentUserId == null
                 ? "Niciun utilizator selectat"
                 : "Utilizator curent: " + fullName(usersTable.getSelectionModel().getSelectedItem())
                   + " (#" + currentUserId + ")");
         selectionHintLabel.setText(currentUserId == null
                 ? "Adauga un utilizator pentru a incepe."
-                : "Cererile primite/salvate apartin utilizatorului selectat in tabel.");
+                : "Cererile primite/trimise apartin utilizatorului selectat in tabel.");
     }
 
     private void refreshDetails() {
@@ -273,6 +297,33 @@ public final class MainController implements Observer {
             EditMessageTaskController controller = loader.getController();
             controller.setService(service, selected, stage);
             stage.setResizable(false);
+            stage.showAndWait();
+        } catch (IOException ex) {
+            MessageAlert.showError("Fereastra indisponibila", ex.getMessage());
+        }
+    }
+
+    /** Opens the reports dialog for the currently selected user. */
+    @FXML private void onReports() {
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null || raportService == null) {
+            MessageAlert.showInfo("Rapoarte", "Selecteaza mai intai un utilizator.");
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/reports-view.fxml"));
+            Parent root = loader.load();
+            ReportsController controller = loader.getController();
+            controller.setService(raportService, selected);
+            Stage stage = new Stage();
+            stage.setTitle("Rapoarte | " + fullName(selected));
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.initOwner(usersTable.getScene().getWindow());
+            Scene scene = new Scene(root, 900, 650);
+            scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());
+            stage.setScene(scene);
+            stage.setMinWidth(740);
+            stage.setMinHeight(540);
             stage.showAndWait();
         } catch (IOException ex) {
             MessageAlert.showError("Fereastra indisponibila", ex.getMessage());

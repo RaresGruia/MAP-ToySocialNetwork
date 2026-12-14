@@ -1,3 +1,7 @@
+# Lab 8 – Rapoarte si teste JUnit/Mockito
+
+Vezi [README_LAB8.md](README_LAB8.md) pentru pornire, rapoarte R1–R4, testare si upgrade. Documentatia anterioara Lab 7 este pastrata mai jos.
+
 # ToySocialNetwork — MAP Laborator 7 (JavaFX + PostgreSQL)
 
 Proiectul **Lab 6** a fost extins, nu recreat. Istoricul Git al laboratoarelor 5 si 6 a fost pastrat; noua interfata grafica foloseste aceleasi repository-uri JDBC paginate si aceeasi arhitectura Repository -> Service -> GUI. Consola veche (`Main.java`, `ConsoleUI.java`) ramane in cod doar pentru referinta; **aplicatia principala porneste cu `StartApplication.java`**.

@@ -13,6 +13,9 @@ repositories {
 
 dependencies {
     implementation("org.postgresql:postgresql:42.7.7")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("org.mockito:mockito-core:5.15.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
 
 // JavaFX 21 LTS supports JDK 17; Gradle selects native libraries for the OS.
@@ -36,10 +39,13 @@ tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
 }
 
-// The existing lab tests use main() methods, not JUnit. Run them via Gradle.
-// The default Gradle test task cannot discover them as JUnit tests.
+// New JUnit tests run on the classpath; legacy main-based regressions stay available.
+tasks.named<JavaCompile>("compileTestJava") {
+    modularity.inferModulePath.set(false)
+}
 tasks.named<Test>("test") {
-    enabled = false
+    useJUnitPlatform()
+    modularity.inferModulePath.set(false)
 }
 
 fun labCheck(taskName: String, testClass: String) = tasks.register<JavaExec>(taskName) {
@@ -55,9 +61,10 @@ val lab4Regression = labCheck("lab4Regression", "Lab4Tests")
 val lab5Regression = labCheck("lab5Regression", "Lab5Tests")
 val lab6Regression = labCheck("lab6Regression", "Lab6Tests")
 val lab7Regression = labCheck("lab7Regression", "Lab7Tests")
+val lab8ReportRegression = labCheck("lab8ReportRegression", "Lab8ReportChecks")
 
 tasks.named("check") {
-    dependsOn(lab3Regression, lab4Regression, lab5Regression, lab6Regression, lab7Regression)
+    dependsOn(lab3Regression, lab4Regression, lab5Regression, lab6Regression, lab7Regression, lab8ReportRegression)
 }
 
 // Optional real PostgreSQL integration check; requires local config.properties.
@@ -72,4 +79,12 @@ labCheck("lab7DatabaseTest", "Lab7DatabaseTests")
 // Allow interactive input when running the console through Gradle.
 tasks.named<JavaExec>("run") {
     standardInput = System.`in`
+}
+
+// Include internal application packages in the generated module documentation.
+tasks.withType<Javadoc>().configureEach {
+    (options as StandardJavadocDocletOptions).apply {
+        addStringOption("-show-packages", "all")
+        addStringOption("-show-module-contents", "all")
+    }
 }

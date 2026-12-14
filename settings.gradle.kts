@@ -1,1 +1,1 @@
-rootProject.name = "MAP_ToySocialNetwork_Lab7"
+rootProject.name = "MAP_ToySocialNetwork_Lab8"

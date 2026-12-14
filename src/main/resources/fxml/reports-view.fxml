@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.geometry.Insets?>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ro.ubb.map.gui.controller.ReportsController" styleClass="app-root">
+    <top>
+        <VBox spacing="5" styleClass="top-shell">
+            <padding><Insets top="18" right="24" bottom="18" left="24"/></padding>
+            <Label text="RAPOARTE · LABORATOR 08" styleClass="brand-title"/>
+            <Label fx:id="reportUserLabel" styleClass="brand-subtitle"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab text="R1 · Istoric">
+                    <VBox spacing="12" styleClass="content-panel">
+                        <Label text="Istoric pe o perioada" styleClass="section-heading"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="De la:"/>
+                            <DatePicker fx:id="fromDate" editable="false"/>
+                            <Label text="Pana la:"/>
+                            <DatePicker fx:id="toDate" editable="false"/>
+                            <Button text="Calculeaza" onAction="#onHistory" styleClass="primary-button"/>
+                            <Button text="Goleste" onAction="#onClearPeriod" styleClass="secondary-button"/>
+                        </HBox>
+                        <Label text="Ambele zile sunt incluse. Statusul este cel curent al cererii." styleClass="helper-text"/>
+                        <TableView fx:id="historyTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                            <columns>
+                                <TableColumn fx:id="historyDate" text="Data" prefWidth="175"/>
+                                <TableColumn fx:id="historyType" text="Eveniment" prefWidth="170"/>
+                                <TableColumn fx:id="historyUser" text="Utilizator" prefWidth="245"/>
+                                <TableColumn fx:id="historyStatus" text="Status" prefWidth="145"/>
+                            </columns>
+                            <placeholder><Label text="Alege perioada si apasa Calculeaza."/></placeholder>
+                        </TableView>
+                    </VBox>
+                </Tab>
+                <Tab text="R2 · Top N">
+                    <VBox spacing="12" styleClass="content-panel">
+                        <Label text="Clasamentul global al utilizatorilor" styleClass="section-heading"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="Numar de utilizatori:"/>
+                            <Spinner fx:id="topN" editable="false" prefWidth="140"/>
+                            <Button text="Calculeaza" onAction="#onTop" styleClass="primary-button"/>
+                        </HBox>
+                        <Label text="Descrescator dupa numarul de prieteni; la egalitate, dupa nume si prenume." styleClass="helper-text"/>
+                        <TableView fx:id="topTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                            <columns>
+                                <TableColumn fx:id="topId" text="ID" prefWidth="100"/>
+                                <TableColumn fx:id="topName" text="Nume complet" prefWidth="350"/>
+                                <TableColumn fx:id="topCount" text="Prieteni" prefWidth="160"/>
+                            </columns>
+                            <placeholder><Label text="Apasa Calculeaza."/></placeholder>
+                        </TableView>
+                    </VBox>
+                </Tab>
+                <Tab text="R3 · Sugestii">
+                    <VBox spacing="12" styleClass="content-panel">
+                        <Label text="Sugestii de prietenie" styleClass="section-heading"/>
+                        <Label text="Prietenii prietenilor, fara utilizatorul curent si fara prietenii existenti." styleClass="helper-text" wrapText="true"/>
+                        <Button text="Calculeaza" onAction="#onSuggestions" styleClass="primary-button"/>
+                        <TableView fx:id="suggestionsTable" VBox.vgrow="ALWAYS" styleClass="data-table">
+                            <columns>
+                                <TableColumn fx:id="suggestionId" text="ID" prefWidth="100"/>
+                                <TableColumn fx:id="suggestionName" text="Nume complet" prefWidth="340"/>
+                                <TableColumn fx:id="mutualCount" text="Prieteni comuni" prefWidth="200"/>
+                            </columns>
+                            <placeholder><Label text="Apasa Calculeaza."/></placeholder>
+                        </TableView>
+                    </VBox>
+                </Tab>
+                <Tab text="R4 · Statistici">
+                    <VBox spacing="12" styleClass="content-panel">
+                        <HBox spacing="12" alignment="CENTER_LEFT">
+                            <Label text="Activitatea utilizatorului" styleClass="section-heading"/>
+                            <Button text="Calculeaza" onAction="#onStatistics" styleClass="primary-button"/>
+                        </HBox>
+                        <Label fx:id="statusSummary" text="Apasa Calculeaza pentru a incarca datele." styleClass="helper-text"/>
+                        <SplitPane VBox.vgrow="ALWAYS" dividerPositions="0.43">
+                            <items>
+                                <PieChart fx:id="statusChart" title="Cereri trimise si primite" animated="false" legendVisible="false"/>
+                                <BarChart fx:id="monthChart" title="Prietenii noi pe luni" animated="false" legendVisible="false">
+                                    <xAxis><CategoryAxis label="Luna"/></xAxis>
+                                    <yAxis><NumberAxis label="Numar prietenii" forceZeroInRange="true"/></yAxis>
+                                </BarChart>
+                            </items>
+                        </SplitPane>
+                    </VBox>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>

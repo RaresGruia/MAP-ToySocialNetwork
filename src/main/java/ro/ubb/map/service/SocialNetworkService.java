@@ -24,6 +24,7 @@ public final class SocialNetworkService implements Observable {
     private final Validator<User> userValidator;
     private final Validator<Friendship> friendshipValidator;
     private final FriendRequestRepository friendRequests;
+    private final CererePrietenieService requestService;
     private final Set<Observer> observers = new LinkedHashSet<>();
 
     /** Initializes application services.
@@ -57,6 +58,8 @@ public final class SocialNetworkService implements Observable {
         this.userValidator = Objects.requireNonNull(userValidator);
         this.friendshipValidator = Objects.requireNonNull(friendshipValidator);
         this.friendRequests = friendRequests;
+        this.requestService = friendRequests == null ? null
+                : new CererePrietenieService(users, friendships, friendRequests);
         verifyLoadedData();
     }
 
@@ -90,21 +93,10 @@ public final class SocialNetworkService implements Observable {
      * @throws AlreadyExistsException for existing friendship or an unanswered invitation
      */
     public CererePrietenie sendFriendRequest(long senderId, long recipientId) {
-        FriendRequestRepository requests = requireRequestRepository();
-        if (senderId == recipientId)
-            throw new ValidationException("Nu iti poti trimite o cerere tie insuti");
-        requireUser(senderId);
-        requireUser(recipientId);
-        FriendshipId pair = FriendshipId.of(senderId, recipientId);
-        if (friendships.findOne(pair) != null)
-            throw new AlreadyExistsException("Utilizatorii sunt deja prieteni");
-        if (requests.hasPendingBetween(senderId, recipientId))
-            throw new AlreadyExistsException("Exista deja o cerere PENDING intre acesti utilizatori");
-        CererePrietenie newRequest = new CererePrietenie(senderId, recipientId);
-        if (requests.save(newRequest) != null)
-            throw new AlreadyExistsException("Exista deja o cerere PENDING intre acesti utilizatori");
+        requireRequestRepository();
+        CererePrietenie request = requestService.sendFriendRequest(senderId, recipientId);
         notifyObservers();
-        return newRequest;
+        return request;
     }
 
     /** Records exactly one recipient decision, and persists the new friendship on acceptance.
@@ -114,20 +106,8 @@ public final class SocialNetworkService implements Observable {
      * @throws ValidationException if the actor is not the recipient or request is answered
      */
     public void respondToFriendRequest(long requestId, long actingUserId, boolean approve) {
-        FriendRequestRepository requests = requireRequestRepository();
-        CererePrietenie request = requests.findOne(requestId);
-        if (request == null) throw new NotFoundException("Cererea " + requestId + " nu exista");
-        if (request.getToId() != actingUserId)
-            throw new ValidationException("Doar destinatarul poate raspunde invitatiei");
-        if (request.getStatus() != FriendRequestStatus.PENDING)
-            throw new ValidationException("Cererea are deja status " + request.getStatus());
-        if (approve) {
-            requireUser(request.getFromId());
-            requireUser(request.getToId());
-            requests.approveAndCreateFriendship(requestId, actingUserId);
-        } else if (!requests.rejectPending(requestId, actingUserId)) {
-            throw new ValidationException("Cererea a primit deja un raspuns");
-        }
+        requireRequestRepository();
+        requestService.respondToFriendRequest(requestId, actingUserId, approve);
         notifyObservers();
     }
 

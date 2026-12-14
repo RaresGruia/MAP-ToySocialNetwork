@@ -11,9 +11,10 @@
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <VBox spacing="3" HBox.hgrow="ALWAYS">
                     <Label text="TOY SOCIAL NETWORK" styleClass="brand-title"/>
-                    <Label text="MAP / LABORATOR 07   ·   JavaFX + PostgreSQL" styleClass="brand-subtitle"/>
+                    <Label text="MAP / LABORATOR 08   ·   JavaFX + PostgreSQL" styleClass="brand-subtitle"/>
                 </VBox>
                 <Label text="JDBC  ·  MVC  ·  OBSERVER" styleClass="header-chip"/>
+                <Button text="Rapoarte" onAction="#onReports" styleClass="primary-button"/>
                 <Button text="Reincarca" onAction="#onRefresh" styleClass="secondary-button"/>
             </HBox>
         </VBox>

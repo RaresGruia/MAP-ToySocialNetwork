@@ -13,7 +13,7 @@ import ro.ubb.map.gui.utils.MessageAlert;
 import ro.ubb.map.repository.RepositoryFactory;
 import ro.ubb.map.service.SocialNetworkService;
 
-/** Entry point for the Lab 7 JavaFX application. */
+/** Entry point for the Lab 8 JavaFX application. */
 public final class StartApplication extends Application {
     /** Loads FXML, creates services through the factory and injects them into controllers.
      * @param stage JavaFX primary stage
@@ -21,14 +21,16 @@ public final class StartApplication extends Application {
     @Override public void start(Stage stage) {
         try {
             RepositoryFactory factory = new RepositoryFactory();
-            SocialNetworkService service = ServiceBootstrap.create(factory);
+            ServiceBootstrap.Services services = ServiceBootstrap.createServices(factory);
+            SocialNetworkService service = services.network();
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/main-view.fxml"));
             Parent root = loader.load();
             MainController controller = loader.getController();
             controller.setService(service, factory.getPageSize());
+            controller.setRaportService(services.reports());
             Scene scene = new Scene(root, 1190, 750);
             scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());
-            stage.setTitle("ToySocialNetwork | MAP Laborator 7");
+            stage.setTitle("ToySocialNetwork | MAP Laborator 8");
             stage.setMinWidth(980);
             stage.setMinHeight(650);
             stage.setScene(scene);

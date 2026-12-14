@@ -1,4 +1,4 @@
-/** Modular MAP Lab 7 with JavaFX FXML and PostgreSQL JDBC. */
+/** Modular MAP Lab 8 with JavaFX FXML and PostgreSQL JDBC. */
 module ro.ubb.map {
     requires java.sql;
     requires javafx.controls;
