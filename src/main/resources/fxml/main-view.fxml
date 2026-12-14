@@ -30,7 +30,7 @@
                         </VBox>
                     </HBox>
                     <HBox spacing="9" alignment="CENTER_LEFT">
-                        <Button text="+ Adauga" onAction="#onAddUser" styleClass="primary-button"/>
+                        <Button text="+ Adaugas" onAction="#onAddUser" styleClass="primary-button"/>
                         <Button text="Modifica" onAction="#onEditUser" styleClass="secondary-button"/>
                         <Button text="Sterge" onAction="#onDeleteUser" styleClass="danger-button"/>
                     </HBox>
